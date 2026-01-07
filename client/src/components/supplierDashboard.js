@@ -1,103 +1,139 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import "./supplier.css";
 
 export default function SupplierDashboard() {
   const [products, setProducts] = useState([]);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [startPrice, setStartPrice] = useState("");
+  const [newProduct, setNewProduct] = useState({
+    name: "",
+    description: "",
+    startPrice: 0,
+  });
 
-  // 🔵 Load products when page opens
-  useEffect(() => {
-    loadProducts();
-  }, []);
+  const token = localStorage.getItem("token");
 
-  async function loadProducts() {
-    const res = await axios.get("http://localhost:5049/api/Product");
-    setProducts(res.data);
+  // Decode token
+  let supplierId = null;
+  let role = null;
+
+  if (token) {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    supplierId =
+      payload[
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+      ];
+    role =
+      payload[
+        "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
+      ];
   }
 
-  // 🟢 Add new product
-  async function handleAddProduct(e) {
-    e.preventDefault();
+  // ✅ Load ONLY the current supplier's products
+  const loadProducts = useCallback(async () => {
+    if (!supplierId) return;
 
-    if (!name || !description || !startPrice) {
-      alert("Please fill in all fields");
-      return;
-    }
-
-    await axios.post("http://localhost:5049/api/Product", {
-      name,
-      description,
-      startPrice: parseFloat(startPrice)
+    const res = await axios.get("http://localhost:5049/api/Product/mine", {
+      headers: { Authorization: `Bearer ${token}` },
     });
 
-    alert("Product added!");
+    setProducts(res.data);
+  }, [token, supplierId]);
 
-    // Clear input fields
-    setName("");
-    setDescription("");
-    setStartPrice("");
-
-    // Refresh product list
+  useEffect(() => {
     loadProducts();
+  }, [loadProducts]);
+
+  async function addProduct(e) {
+    e.preventDefault();
+
+    await axios.post(
+      "http://localhost:5049/api/Product/supplier-add",
+      {
+        name: newProduct.name,
+        description: newProduct.description,
+        startPrice: Number(newProduct.startPrice),
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    setNewProduct({ name: "", description: "", startPrice: 0 });
+    loadProducts();
+  }
+
+  async function deleteProduct(id) {
+    await axios.delete(`http://localhost:5049/api/Product/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    loadProducts();
+  }
+
+  if (role !== "supplier") {
+    return (
+      <div style={{ padding: 50 }}>
+        <h1>You are not a supplier</h1>
+      </div>
+    );
   }
 
   return (
     <div className="supplier-container">
-      
-      <h1 className="supplier-title">Supplier Dashboard</h1>
-      <p className="supplier-subtitle">Manage your products</p>
+      <h1>Supplier Dashboard</h1>
 
-      {/* ---------- ADD PRODUCT FORM ---------- */}
-      <div className="supplier-card">
-        <h2>Add New Product</h2>
+      <h2>Add Product</h2>
+      <form className="add-form" onSubmit={addProduct}>
+        <input
+          placeholder="Product name"
+          value={newProduct.name}
+          onChange={(e) =>
+            setNewProduct({ ...newProduct, name: e.target.value })
+          }
+        />
+        <input
+          placeholder="Description"
+          value={newProduct.description}
+          onChange={(e) =>
+            setNewProduct({ ...newProduct, description: e.target.value })
+          }
+        />
+        <input
+          type="number"
+          placeholder="Start price"
+          value={newProduct.startPrice}
+          onChange={(e) =>
+            setNewProduct({ ...newProduct, startPrice: e.target.value })
+          }
+        />
+        <button>Add Product</button>
+      </form>
 
-        <form onSubmit={handleAddProduct} className="supplier-form">
-          <input
-            placeholder="Product Name"
-            className="supplier-input"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
+      <h2>Your Products</h2>
+      <div className="product-list">
+        {products.map((p) => (
+          <div className="product-card" key={p.id}>
+            <h3>{p.name}</h3>
+            <p>{p.description}</p>
+            <p>Start Price: €{p.startPrice}</p>
 
-          <textarea
-            placeholder="Description"
-            className="supplier-input"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
+            <p>
+              Status:{" "}
+              {p.isApproved ? (
+                <span style={{ color: "green" }}>✅ Goedgekeurd</span>
+              ) : (
+                <span style={{ color: "orange" }}>⏳ In afwachting</span>
+              )}
+            </p>
 
-          <input
-            placeholder="Starting Price (€)"
-            className="supplier-input"
-            type="number"
-            value={startPrice}
-            onChange={(e) => setStartPrice(e.target.value)}
-          />
-
-          <button className="supplier-button">Add Product</button>
-        </form>
-      </div>
-
-      {/* ---------- PRODUCT LIST ---------- */}
-      <div className="supplier-card">
-        <h2>Your Products</h2>
-
-        {products.length === 0 ? (
-          <p>No products added yet.</p>
-        ) : (
-          <div className="product-list">
-            {products.map((p) => (
-              <div className="product-item" key={p.id}>
-                <h3>{p.name}</h3>
-                <p>{p.description}</p>
-                <span className="product-price">€ {p.startPrice}</span>
-              </div>
-            ))}
+            <button className="delete-btn" onClick={() => deleteProduct(p.id)}>
+              Delete
+            </button>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );

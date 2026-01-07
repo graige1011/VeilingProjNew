@@ -67,3 +67,10 @@
 .auth-link:hover {
   text-decoration: underline;
 }
+.auth-label {
+  font-weight: 600;
+  margin-bottom: 5px;
+  margin-top: 15px;
+  color: #2e7d32;
+  display: block;
+}

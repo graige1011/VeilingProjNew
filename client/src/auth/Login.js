@@ -14,50 +14,55 @@ export default function Login() {
     try {
       const res = await axios.post("http://localhost:5049/api/Auth/login", {
         email,
-        password
+        password,
       });
 
-      // Store token + role
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.role);
+      window.dispatchEvent(new Event("storage"));
 
-      alert("Logged in!");
+      alert("Je bent succesvol ingelogd!");
 
-      // 👉 Redirect based on role
       if (res.data.role === "supplier") {
-        navigate("/supplier"); 
+        navigate("/supplier");
+      } else if (res.data.role === "veilingmeester") {
+        navigate("/meester");
       } else {
-        navigate("/"); 
+        navigate("/");
       }
 
     } catch (err) {
-      alert("Login failed. Check email/password.");
+      alert("Inloggen mislukt. Controleer je e-mail en wachtwoord.");
     }
   }
 
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h2>Login</h2>
+        <h2>Inloggen</h2>
 
-        <form onSubmit={handleLogin}>
+        <form onSubmit={handleLogin} className="auth-form">
+          <label className="auth-label" htmlFor="email">E-mailadres</label>
           <input
+            id="email"
             className="auth-input"
-            placeholder="Email"
+            placeholder="Vul je e-mailadres in"
             onChange={(e) => setEmail(e.target.value)}
           />
 
+          <label className="auth-label" htmlFor="password">Wachtwoord</label>
           <input
+            id="password"
             className="auth-input"
-            placeholder="Password"
+            placeholder="Vul je wachtwoord in"
             type="password"
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button className="auth-button">Login</button>
+          <button className="auth-button">Inloggen</button>
         </form>
 
-        <a href="/register" className="auth-link">Create an account</a>
+        <a href="/register" className="auth-link">Nog geen account? Maak er één aan</a>
       </div>
     </div>
   );

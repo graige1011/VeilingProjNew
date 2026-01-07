@@ -1,0 +1,26 @@
+.footer {
+  background-color: #2e7d32; /* darker, consistent green */
+  color: #f1f1f1;
+  text-align: center;
+
+  /* Bigger + more spacious */
+  padding: 2.5rem 1rem;
+
+  margin-top: 4rem;
+  font-size: 1.1rem;
+
+  width: 100%;
+  position: relative;
+
+  /* Soft top border + shadow */
+  border-top: 4px solid #a5d6a7;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
+
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.footer p {
+  margin: 0;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}

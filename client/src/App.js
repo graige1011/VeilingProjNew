@@ -8,30 +8,38 @@ import ProductList from "./components/ProductList";
 
 import Register from "./auth/Register";
 import Login from "./auth/Login";
-import Dashboard from "./components/Dashboard";
 import SupplierDashboard from "./components/supplierDashboard";
+import VeilingMeesterDashboard from "./components/VeilingMeesterDashboard";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [role, setRole] = useState(localStorage.getItem("role") || "");
 
-  // Check login state on refresh
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
+    const checkAuth = () => {
+      const token = localStorage.getItem("token");
+      const storedRole = localStorage.getItem("role");
+      setIsLoggedIn(!!token);
+      setRole(storedRole || "");
+    };
+
+    checkAuth();
+    window.addEventListener("storage", checkAuth);
+    return () => window.removeEventListener("storage", checkAuth);
   }, []);
 
   function handleLogout() {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     setIsLoggedIn(false);
-    alert("You are logged out!");
+    setRole("");
+    window.dispatchEvent(new Event("storage"));
+    alert("Je bent uitgelogd.");
   }
-
-  const role = localStorage.getItem("role"); // 👈 super easy
 
   return (
     <Router>
-      {/* NAVBAR */}
+      {/* NAVIGATIEBALK */}
       <nav
         style={{
           padding: "20px",
@@ -41,7 +49,7 @@ function App() {
           alignItems: "center",
         }}
       >
-        <h2 style={{ color: "white" }}>🌿 VeilingKlok</h2>
+        <h2 style={{ color: "white" }}>🌿 BloomBid</h2>
 
         <ul
           style={{
@@ -52,48 +60,30 @@ function App() {
             padding: 0,
           }}
         >
-          <li>
-            <Link style={{ color: "white" }} to="/">
-              Home
-            </Link>
-          </li>
-          <li>
-            <Link style={{ color: "white" }} to="/over">
-              Over ons
-            </Link>
-          </li>
-          <li>
-            <Link style={{ color: "white" }} to="/contact">
-              Contact
-            </Link>
-          </li>
-          <li>
-            <Link style={{ color: "white" }} to="/products">
-              Producten
-            </Link>
-          </li>
+          <li><Link style={{ color: "white" }} to="/">Home</Link></li>
+          <li><Link style={{ color: "white" }} to="/over">Over ons</Link></li>
+          <li><Link style={{ color: "white" }} to="/contact">Contact</Link></li>
+          <li><Link style={{ color: "white" }} to="/products">Producten</Link></li>
 
-          {/* LOGIN / REGISTER / LOGOUT */}
           {!isLoggedIn ? (
             <>
-              <li>
-                <Link style={{ color: "white" }} to="/login">
-                  Login
-                </Link>
-              </li>
-              <li>
-                <Link style={{ color: "white" }} to="/register">
-                  Register
-                </Link>
-              </li>
+              <li><Link style={{ color: "white" }} to="/login">Inloggen</Link></li>
+              <li><Link style={{ color: "white" }} to="/register">Account aanmaken</Link></li>
             </>
           ) : (
             <>
-              {/* Supplier dashboard link */}
               {role === "supplier" && (
                 <li>
                   <Link style={{ color: "white" }} to="/supplier">
-                    Supplier Dashboard
+                    Leveranciersportaal
+                  </Link>
+                </li>
+              )}
+
+              {role === "veilingmeester" && (
+                <li>
+                  <Link style={{ color: "white" }} to="/meester">
+                    Veilingmeester
                   </Link>
                 </li>
               )}
@@ -102,7 +92,7 @@ function App() {
                 onClick={handleLogout}
                 style={{ color: "white", cursor: "pointer" }}
               >
-                Logout
+                Uitloggen
               </li>
             </>
           )}
@@ -115,13 +105,10 @@ function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/over" element={<Over />} />
         <Route path="/products" element={<ProductList />} />
-
-        {/* AUTH ROUTES */}
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
-
-        {/* Supplier */}
         <Route path="/supplier" element={<SupplierDashboard />} />
+        <Route path="/meester" element={<VeilingMeesterDashboard />} />
       </Routes>
     </Router>
   );
